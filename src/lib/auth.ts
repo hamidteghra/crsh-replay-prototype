@@ -53,8 +53,13 @@ export async function verifySession(value: string | undefined): Promise<boolean>
   return safeEqual(sig, await hmac(payload));
 }
 
+export function passwordConfigured(): boolean {
+  return !!process.env.APP_PASSWORD?.trim() || process.env.NODE_ENV !== "production";
+}
+
 export async function checkPassword(input: string): Promise<boolean> {
-  const expected = process.env.APP_PASSWORD;
+  input = input.trim();
+  const expected = process.env.APP_PASSWORD?.trim();
   if (!expected) {
     if (process.env.NODE_ENV === "production") return false;
     return safeEqual(await hmac(input), await hmac("crsh-demo"));
