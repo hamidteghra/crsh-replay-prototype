@@ -16,7 +16,10 @@ const enc = new TextEncoder();
 async function hmac(data: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret() + "|" + (process.env.APP_PASSWORD ?? "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
-  return Buffer.from(sig).toString("base64url");
+  // base64url without Buffer, so this runs on edge runtimes (Netlify, Cloudflare) too
+  let bin = "";
+  for (const b of new Uint8Array(sig)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function safeEqual(a: string, b: string): boolean {

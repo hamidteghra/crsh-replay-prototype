@@ -1,0 +1,5 @@
+# Netlify detects Next.js automatically. Set APP_PASSWORD and AUTH_SECRET
+# under Site configuration > Environment variables before the first deploy.
+[build]
+  command = "npm run build"
+  publish = ".next"
