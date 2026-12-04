@@ -11,8 +11,8 @@ npm install
 cp .env.example .env.local   # set APP_PASSWORD and AUTH_SECRET
 npm run build && npm start    # http://localhost:3000
 ```
-In `npm run dev` with no `APP_PASSWORD` set, the password is `crsh-demo`. Production refuses to start
-a session unless `APP_PASSWORD` and `AUTH_SECRET` are set.
+With no `APP_PASSWORD` set, the built-in default password is `crsh-demo-2026` (it is visible in the code,
+so set `APP_PASSWORD` in your host for real privacy). `AUTH_SECRET` also has a built-in fallback.
 
 ## Deploy (Vercel)
 Import the folder/repo in Vercel, add `APP_PASSWORD` and `AUTH_SECRET` as environment variables, deploy.

@@ -3,18 +3,15 @@ export const SESSION_COOKIE = "crsh_demo_session";
 export const SESSION_DAYS = 7;
 
 function secret(): string {
-  const s = process.env.AUTH_SECRET;
-  if (!s || s.length < 16) {
-    if (process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET must be set (16+ chars)");
-    return "dev-only-secret-change-me-please";
-  }
-  return s;
+  const s = process.env.AUTH_SECRET?.trim();
+  // Built-in fallback so the prototype works with no hosting setup. Set AUTH_SECRET to override.
+  return s && s.length >= 16 ? s : "crsh-replay-default-signing-secret-2026";
 }
 
 const enc = new TextEncoder();
 
 async function hmac(data: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret() + "|" + (process.env.APP_PASSWORD ?? "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret() + "|" + appPassword()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(data));
   // base64url without Buffer, so this runs on edge runtimes (Netlify, Cloudflare) too
   let bin = "";
@@ -53,17 +50,15 @@ export async function verifySession(value: string | undefined): Promise<boolean>
   return safeEqual(sig, await hmac(payload));
 }
 
-export function passwordConfigured(): boolean {
-  return !!process.env.APP_PASSWORD?.trim() || process.env.NODE_ENV !== "production";
+/** Built-in default password, used when APP_PASSWORD is not set in the hosting settings. */
+export const DEFAULT_PASSWORD = "crsh-demo-2026";
+function appPassword(): string {
+  return process.env.APP_PASSWORD?.trim() || DEFAULT_PASSWORD;
 }
 
 export async function checkPassword(input: string): Promise<boolean> {
   input = input.trim();
-  const expected = process.env.APP_PASSWORD?.trim();
-  if (!expected) {
-    if (process.env.NODE_ENV === "production") return false;
-    return safeEqual(await hmac(input), await hmac("crsh-demo"));
-  }
+  const expected = appPassword();
   // Compare HMACs so timing does not depend on where strings differ.
   return safeEqual(await hmac(input), await hmac(expected));
 }

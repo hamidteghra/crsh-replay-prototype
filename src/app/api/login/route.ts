@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, checkPassword, createSession, passwordConfigured } from "@/lib/auth";
+import { SESSION_COOKIE, checkPassword, createSession } from "@/lib/auth";
 
 // Best-effort in-memory rate limit (per server instance): 8 tries per 10 minutes per IP.
 const attempts = new Map<string, { n: number; reset: number }>();
@@ -14,14 +14,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Too many attempts. Try again in a few minutes." }, { status: 429 });
   }
 
-  if (!passwordConfigured()) {
-    return NextResponse.json({ error: "No password is set on the server. Add APP_PASSWORD in the hosting settings and redeploy." }, { status: 503 });
-  }
-  if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 16) {
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json({ error: "AUTH_SECRET is missing on the server. Add it in the hosting settings and redeploy." }, { status: 503 });
-    }
-  }
   const body = await request.json().catch(() => ({}));
   const password = typeof body.password === "string" ? body.password : "";
   if (!(await checkPassword(password))) {
